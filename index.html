@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Salida de Producto</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    /* Reset básico */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #f0f4f8, #e2e8f0);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 50px 20px;
+    }
+
+    /* Título principal */
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #1f2937;
+      margin-bottom: 40px;
+      text-align: center;
+    }
+
+    .container {
+      position: relative;
+      background-color: #ffffff;
+      width: 450px;
+      padding: 40px 30px 50px 30px;
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    /* Figuras decorativas minimalistas */
+    .container::before, .container::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.12;
+    }
+    .container::before {
+      width: 120px;
+      height: 120px;
+      background: #cbd5e1;
+      top: -40px;
+      right: -40px;
+    }
+    .container::after {
+      width: 180px;
+      height: 180px;
+      background: #e2e8f0;
+      bottom: -80px;
+      left: -50px;
+    }
+
+    .row {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    label {
+      font-size: 0.95rem;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      transition: border 0.2s, box-shadow 0.2s;
+      background-color: #f8fafc;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #7dd3fc;
+      box-shadow: 0 0 6px rgba(125,211,252,0.3);
+      background-color: #ffffff;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background-color: #7dd3fc;
+      color: #1e293b;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+
+    /* Resultados animados tipo tarjeta */
+    #resultado {
+      margin-top: 20px;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1;
+    }
+
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ffffff, #f1f5f9);
+      border-left: 6px solid #7dd3fc;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.05);
+      opacity: 0;
+      transform: translateY(-10px);
+      animation: fadeIn 0.4s forwards;
+    }
+
+    .card.success { border-color: #16a34a; }
+    .card.error { border-color: #ef4444; }
+
+    .card i {
+      font-size: 1.4rem;
+    }
+
+    .card span {
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    a {
+      display: block;
+      margin-top: 25px;
+      text-align: center;
+      font-size: 0.9rem;
+      text-decoration: none;
+      color: #7dd3fc;
+      font-weight: 500;
+      position: relative;
+      z-index: 1;
+    }
+
+    a:hover { color: #38bdf8; }
+  </style>
+</head>
+<body>
+
+  <h1>Salida de Producto</h1>
+
+  <div class="container">
+
+    <div class="row">
+      <label for="codigo">Código (ej. HT0001 o RP0001):</label>
+      <input id="codigo" type="text" placeholder="Ingrese código" />
+      <button id="btnBuscar">Buscar</button>
+    </div>
+
+    <div id="resultado"></div>
+
+    <div class="row">
+      <label for="cantidad">Cantidad a sacar:</label>
+      <input id="cantidad" type="number" min="1" value="1" />
+      <button id="btnSacar">Actualizar (sacar)</button>
+    </div>
+
+    <a href="/movimientos" target="_blank">Ver últimos movimientos (JSON)</a>
+  </div>
+
+  <script>
+    const resultado = document.getElementById("resultado");
+
+    const crearCard = (tipo, mensaje) => {
+      const card = document.createElement('div');
+      card.className = 'card ' + tipo;
+      const icon = document.createElement('i');
+      icon.className = tipo === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+      const span = document.createElement('span');
+      span.innerHTML = mensaje;
+      card.appendChild(icon);
+      card.appendChild(span);
+      resultado.innerHTML = '';
+      resultado.appendChild(card);
+    }
+
+    document.getElementById("btnBuscar").addEventListener("click", async () => {
+      const codigo = document.getElementById("codigo").value.trim();
+      if(!codigo){ crearCard('error','Ingrese un código.'); return; }
+
+      crearCard('success','Buscando...');
+      try {
+        const res = await fetch(`/buscar?codigo=${encodeURIComponent(codigo)}`);
+        const data = await res.json();
+        if(!res.ok){
+          crearCard('error', data.error || 'Error al buscar');
+          return;
+        }
+        crearCard('success', `<strong>Producto:</strong> ${data.nombre}<br><strong>Stock:</strong> ${data.stock}`);
+      } catch(e){
+        crearCard('error','Error de comunicación con el servidor.');
+      }
+    });
+
+    document.getElementById("btnSacar").addEventListener("click", async () => {
+      const codigo = document.getElementById("codigo").value.trim();
+      const cantidad = document.getElementById("cantidad").value;
+      if(!codigo){ crearCard('error','Ingrese un código.'); return; }
+      if(!cantidad || Number(cantidad)<=0){ crearCard('error','Ingrese una cantidad válida.'); return; }
+
+      crearCard('success','Actualizando...');
+      try {
+        const res = await fetch("/sacar", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({codigo: codigo, cantidad: Number(cantidad)})
+        });
+        const data = await res.json();
+        if(!res.ok){
+          crearCard('error', data.error || 'Error al actualizar');
+          return;
+        }
+        crearCard('success', `${data.mensaje}. Nuevo stock: ${data.nuevo_stock}`);
+      } catch(e){
+        crearCard('error','Error de comunicación con el servidor.');
+      }
+    });
+  </script>
+
+</body>
+</html>
